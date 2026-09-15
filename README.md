@@ -250,12 +250,23 @@ settlement. Verify peer-observed outcomes in end-to-end tests.
 Use Node.js 22.18.0+ (22.x), 24.11.0+ (24.x), or 26.0.0+ with the
 [Vite+ CLI](https://viteplus.dev/guide/):
 
-```sh
-vp install
-vp check
-vp run build
-vp run test:unit
-```
+| Command | Boundary |
+| --- | --- |
+| `vp check` | Format, lint, and type checks |
+| `vp run test:unit` | Tests without browser or chain-node processes |
+| `vp run test:package` | Builds, installed tarball checks, and package exports; no browser binaries required |
+| `vp run test:e2e` | Browser, chain-node, and relay tests, including the installed browser runtime |
+
+The Verify workflow runs these in separate jobs. Chromium and Foundry installation
+belong to E2E; keep Static, Unit, and Package independent of those installations.
+Release waits for all verification jobs.
+
+`@oallet/playwright` builds its Node library and standalone browser script with one
+`vp pack` configuration and invocation. Both targets compile in Node; Chromium is only
+needed to execute browser tests. `vp run test:pack:browser` runs the installed-package
+browser test separately after a build, using Playwright fixtures for its lifecycle.
+The root `vp run test:e2e` command builds first; run `vp run build` before invoking
+package-level browser tests directly.
 
 The EVM integration suite launches Anvil through `prool`, submits a signed EOA
 transaction, returns the RPC hash, and waits for its receipt through an unmodified

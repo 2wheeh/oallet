@@ -29,7 +29,7 @@
   },
   "scripts": {
     "build": "vp pack",
-    "test:e2e": "vp pack && vp test src/browser/attach.test.ts src/qr/scan.browser.test.ts",
+    "test:e2e": "vp test src/browser/attach.test.ts src/qr/scan.browser.test.ts",
     "test:unit": "vp test --exclude src/browser/attach.test.ts --exclude src/qr/scan.browser.test.ts"
   },
   "dependencies": {

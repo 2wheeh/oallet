@@ -83,7 +83,4 @@ jobs:
 
       - run: vp install --frozen-lockfile
 
-      - name: Install Chromium
-        run: vp -C packages/playwright exec playwright install --with-deps chromium
-
       - run: vp run test:package
