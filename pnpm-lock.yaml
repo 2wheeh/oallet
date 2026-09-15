@@ -54,6 +54,9 @@ catalogs:
     '@walletconnect/utils':
       specifier: 2.23.10
       version: 2.23.10
+    mipd:
+      specifier: 0.0.7
+      version: 0.0.7
     pngjs:
       specifier: 7.0.0
       version: 7.0.0
@@ -75,6 +78,9 @@ catalogs:
     typescript:
       specifier: ^6.0.0
       version: 6.0.3
+    uuid:
+      specifier: ^14.0.2
+      version: 14.0.3
     valibot:
       specifier: ^1.5.0
       version: 1.5.0
@@ -232,12 +238,18 @@ importers:
       '@types/pngjs':
         specifier: 'catalog:'
         version: 6.0.5
+      mipd:
+        specifier: 'catalog:'
+        version: 0.0.7(typescript@6.0.3)
       publint:
         specifier: 'catalog:'
         version: 0.3.25
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
+      uuid:
+        specifier: 'catalog:'
+        version: 14.0.3
       vite-plus:
         specifier: 'catalog:'
         version: 1.8.0(@arethetypeswrong/core@0.18.5)(@types/node@26.2.0)(@vitest/ui@5.1.1(vitest@5.1.1))(bufferutil@4.1.0)(playwright@1.65.0)(publint@0.3.25)(typescript@6.0.3)(utf-8-validate@5.0.10)(yaml@2.9.0)
@@ -4117,6 +4129,10 @@ packages:
 
   util@0.12.5:
     resolution: {integrity: sha512-kZf/K6hEIrWHI6XqOFUiiMa+79wE/D8Q+NCNAWclkyg3b4d2k7s0QGepNjiABc+aR3N1PAyHL7p6UcLY6LmrnA==}
+
+  uuid@14.0.3:
+    resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
+    hasBin: true
 
   uuid@8.3.2:
     resolution: {integrity: sha512-+NYs2QeMWy+GWFOEm9xnn6HCDp0l7QBD7ml8zLUmJ+93Q5NF0NocErnwkTkXVFNiX3/fpC6afS8Dhb/gz7R7eg==}
@@ -9683,6 +9699,8 @@ snapshots:
       is-generator-function: 1.1.2
       is-typed-array: 1.1.15
       which-typed-array: 1.1.24
+
+  uuid@14.0.3: {}
 
   uuid@8.3.2: {}
 
