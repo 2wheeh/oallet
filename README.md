@@ -246,12 +246,12 @@ settlement. Verify peer-observed outcomes in end-to-end tests.
 Use Node.js 22.18.0+ (22.x), 24.11.0+ (24.x), or 26.0.0+ with the
 [Vite+ CLI](https://viteplus.dev/guide/):
 
-| Command               | Checks                                         |
-| --------------------- | ---------------------------------------------- |
-| `vp check`            | Format, lint, and type checks                  |
-| `vp run test:unit`    | Unit tests                                     |
+| Command               | Checks                                          |
+| --------------------- | ----------------------------------------------- |
+| `vp check`            | Format, lint, and type checks                   |
+| `vp run test:unit`    | Unit tests                                      |
 | `vp run test:package` | Builds, installed packages, and package exports |
-| `vp run test:e2e`     | Browser, chain-node, and relay integration     |
+| `vp run test:e2e`     | Browser, chain-node, and relay integration      |
 
 Only E2E requires Chromium and Foundry.
 
