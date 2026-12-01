@@ -29,8 +29,7 @@
   },
   "scripts": {
     "build": "vp pack",
-    "test:unit": "vp test",
-    "typecheck": "tsc --noEmit"
+    "test:unit": "vp test"
   },
   "dependencies": {
     "valibot": "catalog:"

@@ -20,8 +20,7 @@
     "test:pack": "vp exec node scripts/test-packed-consumer.mjs",
     "test:package": "vp run build && vp run test:pack",
     "test:unit": "vp run -r test:unit",
-    "typecheck": "vp run -r typecheck",
-    "verify": "vp check && vp run typecheck && vp run test:unit && vp run test:e2e && vp run test:package"
+    "verify": "vp check && vp run test:unit && vp run test:e2e && vp run test:package"
   },
   "devDependencies": {
     "@changesets/changelog-github": "catalog:",
