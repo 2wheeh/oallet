@@ -251,8 +251,14 @@ settlement. Verify peer-observed outcomes in end-to-end tests.
 
 ## Validation
 
+Use Node.js 22.18.0+ (22.x), 24.11.0+ (24.x), or 26.0.0+ with the
+[Vite+ CLI](https://viteplus.dev/guide/):
+
 ```sh
-pnpm check
+vp install
+vp check
+vp run build
+vp run test:unit
 ```
 
 The EVM integration suite launches Anvil through `prool`, submits a signed EOA

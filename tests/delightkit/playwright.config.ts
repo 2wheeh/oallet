@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from '@playwright/test'
-import { loadEnv } from 'vite'
+import { loadEnv } from 'vite-plus'
 
 const projectDirectory = fileURLToPath(new URL('.', import.meta.url))
 const fixtureEnv = loadEnv('development', projectDirectory, '')
@@ -15,7 +15,7 @@ export default defineConfig({
   testMatch: '*.e2e.ts',
   use: { baseURL: 'http://127.0.0.1:4175' },
   webServer: {
-    command: 'vite fixture --config fixture/vite.config.ts',
+    command: 'vp -C fixture dev',
     reuseExistingServer: !process.env.CI,
     url: 'http://127.0.0.1:4175',
   },

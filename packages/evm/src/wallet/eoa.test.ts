@@ -1,7 +1,7 @@
 import { Environment } from '@oallet/core'
 import { custom, type Hex } from 'viem'
 import { anvil, mainnet } from 'viem/chains'
-import { expect, test } from 'vitest'
+import { expect, test } from 'vite-plus/test'
 
 import * as Errors from '../errors/exports.js'
 import * as Identity from '../identity/exports.js'

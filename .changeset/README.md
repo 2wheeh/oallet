@@ -4,7 +4,7 @@ The five public packages form one product and release at the same version. The
 private `@oallet/config` package and test fixtures are not published.
 
 ```bash
-pnpm changeset # write an entry here and commit it with the change
+vp run changeset # write an entry here and commit it with the change
 ```
 
 Write summaries for package consumers. Entries remain here until they reach

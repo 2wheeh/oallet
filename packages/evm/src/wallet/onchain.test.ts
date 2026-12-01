@@ -2,7 +2,7 @@ import { Environment } from '@oallet/core'
 import { Instance, Pool } from 'prool'
 import { createPublicClient, http, parseEther, toHex } from 'viem'
 import { anvil } from 'viem/chains'
-import { expect, test } from 'vitest'
+import { expect, test } from 'vite-plus/test'
 
 import * as Identity from '../identity/exports.js'
 import * as Profile from '../profile/exports.js'

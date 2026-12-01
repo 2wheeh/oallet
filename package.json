@@ -9,28 +9,23 @@
     "url": "git+https://github.com/2wheeh/oallet.git"
   },
   "engines": {
-    "node": ">=22.11"
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
   },
   "scripts": {
-    "build": "pnpm -r --if-present build",
-    "changeset": "changeset",
-    "check": "pnpm lint && pnpm typecheck",
-    "format": "biome format --write .",
-    "lint": "biome check .",
-    "lint:fix": "biome check --write .",
-    "release": "pnpm build && changeset publish",
-    "test": "pnpm test:unit && pnpm test:e2e",
-    "test:pack": "node scripts/test-packed-consumer.mjs",
-    "test:build": "pnpm -r --if-present test:build",
-    "test:e2e": "pnpm build && pnpm -r --if-present test:e2e",
-    "test:package": "pnpm build && pnpm test:pack && pnpm test:build",
-    "test:unit": "pnpm -r --if-present test:unit",
-    "typecheck": "pnpm -r --if-present typecheck",
-    "verify": "pnpm check && pnpm test:unit && pnpm test:e2e && pnpm test:package"
+    "build": "vp run -r build",
+    "changeset": "vp exec changeset",
+    "release": "vp run build && vp exec changeset publish",
+    "test": "vp run test:unit && vp run test:e2e",
+    "test:e2e": "vp run build && vp run -r test:e2e",
+    "test:pack": "vp exec node scripts/test-packed-consumer.mjs",
+    "test:package": "vp run build && vp run test:pack",
+    "test:unit": "vp run -r test:unit",
+    "typecheck": "vp run -r typecheck",
+    "verify": "vp check && vp run typecheck && vp run test:unit && vp run test:e2e && vp run test:package"
   },
   "devDependencies": {
-    "@biomejs/biome": "catalog:",
     "@changesets/changelog-github": "catalog:",
-    "@changesets/cli": "catalog:"
+    "@changesets/cli": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vite-plus'
 
 const require = createRequire(import.meta.url)
 

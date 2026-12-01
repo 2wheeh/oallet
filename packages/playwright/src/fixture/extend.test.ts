@@ -1,6 +1,6 @@
 import { Environment, Profile, type Wallet } from '@oallet/core'
 import type { BrowserContext, TestInfo, TestType } from '@playwright/test'
-import { expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vite-plus/test'
 
 import { ExistingPageError } from '../errors/errors.js'
 import { extend } from './extend.js'

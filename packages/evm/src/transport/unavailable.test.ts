@@ -1,5 +1,5 @@
 import { mainnet } from 'viem/chains'
-import { expect, test } from 'vitest'
+import { expect, test } from 'vite-plus/test'
 
 import { unavailable } from './unavailable.js'
 
