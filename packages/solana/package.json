@@ -1,0 +1,48 @@
+{
+  "name": "@oallet/solana",
+  "version": "0.6.0",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/2wheeh/oallet.git",
+    "directory": "packages/solana"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "vp pack",
+    "test:unit": "vp test"
+  },
+  "dependencies": {
+    "@oallet/core": "workspace:^",
+    "@scure/bip39": "catalog:",
+    "@solana/kit": "catalog:",
+    "@solana/transaction-confirmation": "catalog:",
+    "micro-key-producer": "catalog:"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/core": "catalog:",
+    "@oallet/config": "workspace:*",
+    "publint": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
