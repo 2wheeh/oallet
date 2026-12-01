@@ -43,10 +43,10 @@ import * as Evm from '@oallet/evm'
 import * as OalletPlaywright from '@oallet/playwright'
 import * as WalletConnect from '@oallet/walletconnect'
 
-const wallet = Evm.Wallet.eoa({ /* ... */ })
-const environment = Core.Environment.create({ /* ... */ })
-const test = OalletPlaywright.Fixture.extend(base, { /* ... */ })
-await using client = await WalletConnect.Client.create({ /* ... */ })
+const wallet = Evm.Wallet.eoa({/* ... */})
+const environment = Core.Environment.create({/* ... */})
+const test = OalletPlaywright.Fixture.extend(base, {/* ... */})
+await using client = await WalletConnect.Client.create({/* ... */})
 ```
 
 ## EVM and Playwright
@@ -65,9 +65,7 @@ export const test = Fixture.extend(base, {
       wallets: [
         Wallet.eoa({
           accounts: [Identity.alice, Identity.bob],
-          chains: [
-            { chain: anvil, transport: http(process.env.ANVIL_RPC_URL) },
-          ],
+          chains: [{ chain: anvil, transport: http(process.env.ANVIL_RPC_URL) }],
           id: 'test-wallet',
           name: 'Oallet',
           rdns: 'dev.oallet.test-wallet',
@@ -107,9 +105,7 @@ normalized approval data before deciding the request.
 
 ```ts
 const result = page.getByRole('button', { name: 'Connect' }).click()
-const request = await oallet
-  .wallet('test-wallet')
-  .requests.next('eth_requestAccounts')
+const request = await oallet.wallet('test-wallet').requests.next('eth_requestAccounts')
 expect(request.data).toEqual({
   accounts: [Identity.alice.address, Identity.bob.address],
   chainId: anvil.id,
@@ -146,9 +142,7 @@ Approving an injected connection request returns an origin-scoped connection han
 the test while the dApp receives the protocol account list:
 
 ```ts
-const request = await oallet
-  .wallet('test-wallet')
-  .requests.next('eth_requestAccounts')
+const request = await oallet.wallet('test-wallet').requests.next('eth_requestAccounts')
 const connection = await request.approve()
 
 await connection.setAccounts([Identity.bob])
@@ -183,9 +177,7 @@ const proposal = await walletConnect.pair({
 expect(proposal.requiredNamespaces.eip155?.methods).toContain('personal_sign')
 const session = await proposal.approve()
 
-const request = await environment
-  .wallet('test-wallet')
-  .requests.next('personal_sign')
+const request = await environment.wallet('test-wallet').requests.next('personal_sign')
 await request.approve()
 
 await session.disconnect()
@@ -200,9 +192,7 @@ const createEnvironment = () =>
     wallets: [
       Wallet.eoa({
         accounts: [Identity.alice],
-        chains: [
-          { chain: anvil, transport: http(process.env.ANVIL_RPC_URL) },
-        ],
+        chains: [{ chain: anvil, transport: http(process.env.ANVIL_RPC_URL) }],
         id: 'test-wallet',
         name: 'Oallet',
       }),

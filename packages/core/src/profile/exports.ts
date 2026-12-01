@@ -1,6 +1,1 @@
-export {
-  type Definition,
-  define,
-  type Input,
-  InvalidError,
-} from './profile.js'
+export { type Definition, define, type Input, InvalidError } from './profile.js'
