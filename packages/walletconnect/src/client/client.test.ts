@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { Environment, Profile, type Wallet } from '@oallet/core'
-import { expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vite-plus/test'
 
 import { PairingTimeoutError } from '../errors/errors.js'
 import { create, createWithPeer, type Peer } from './create.js'

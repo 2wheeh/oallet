@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'vite-plus/test'
 import pkg from '../../package.json' with { type: 'json' }
 import * as Profile from '../profile/exports.js'
 import type * as Wallet from '../wallet/exports.js'

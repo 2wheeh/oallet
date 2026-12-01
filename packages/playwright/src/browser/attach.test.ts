@@ -1,6 +1,6 @@
 import { Environment, Profile, type Wallet } from '@oallet/core'
 import { chromium, devices } from '@playwright/test'
-import { expect, test } from 'vitest'
+import { expect, test } from 'vite-plus/test'
 
 import { DeliveryError } from '../errors/errors.js'
 import * as Browser from './exports.js'

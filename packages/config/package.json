@@ -7,13 +7,13 @@
   "exports": {
     "./tsconfig/base.json": "./tsconfig/base.json",
     "./tsconfig/library.json": "./tsconfig/library.json",
-    "./tsdown": "./src/tsdown.ts"
+    "./pack": "./src/pack.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "tsdown": "catalog:"
+    "vite-plus": "catalog:"
   },
   "devDependencies": {
     "typescript": "catalog:"

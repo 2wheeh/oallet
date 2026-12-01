@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { type Browser, chromium } from '@playwright/test'
 import encodeQR from 'qr'
-import { afterAll, beforeAll, expect, test } from 'vitest'
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test'
 
 import { scan } from './scan.js'
 

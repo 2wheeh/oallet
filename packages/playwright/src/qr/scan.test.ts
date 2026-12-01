@@ -1,6 +1,6 @@
 import { PNG } from 'pngjs'
 import encodeQR from 'qr'
-import { expect, test } from 'vitest'
+import { expect, test } from 'vite-plus/test'
 
 import * as Qr from './exports.js'
 

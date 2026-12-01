@@ -28,10 +28,9 @@
     }
   },
   "scripts": {
-    "build": "tsdown",
-    "test:e2e": "vitest run src/browser/attach.test.ts src/qr/scan.browser.test.ts",
-    "test:unit": "vitest run --exclude src/browser/attach.test.ts --exclude src/qr/scan.browser.test.ts",
-    "test:build": "publint --strict && attw --pack . --profile esm-only",
+    "build": "vp pack",
+    "test:e2e": "vp test src/browser/attach.test.ts src/qr/scan.browser.test.ts",
+    "test:unit": "vp test --exclude src/browser/attach.test.ts --exclude src/qr/scan.browser.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -43,13 +42,12 @@
     "@playwright/test": ">=1.60 <2"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "catalog:",
+    "@arethetypeswrong/core": "catalog:",
     "@oallet/config": "workspace:*",
     "@playwright/test": "catalog:",
     "@types/pngjs": "catalog:",
     "publint": "catalog:",
-    "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   }
 }

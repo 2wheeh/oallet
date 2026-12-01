@@ -1,8 +1,8 @@
-import { defineLibrary } from '@oallet/config/tsdown'
-import { defineConfig } from 'tsdown'
+import { defineLibrary } from '@oallet/config/pack'
+import { defineConfig } from 'vite-plus'
 
-export default defineConfig(
-  defineLibrary({
+export default defineConfig({
+  pack: defineLibrary({
     entry: {
       core: 'src/core.ts',
       evm: 'src/evm.ts',
@@ -10,4 +10,4 @@ export default defineConfig(
       walletconnect: 'src/walletconnect.ts',
     },
   }),
-)
+})

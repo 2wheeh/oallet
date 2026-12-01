@@ -8,7 +8,7 @@ import {
   recoverTypedDataAddress,
 } from 'viem'
 import { anvil, mainnet } from 'viem/chains'
-import { expect, expectTypeOf, test } from 'vitest'
+import { expect, expectTypeOf, test } from 'vite-plus/test'
 
 import type * as Connection from '../connection/connection.js'
 import * as Errors from '../errors/exports.js'

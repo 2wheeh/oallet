@@ -16,6 +16,8 @@ overrides:
   '@delight-labs/delightkit-cosmos': file:./tests/delightkit/vendor/delight-labs-delightkit-cosmos-0.0.0.tgz
   '@delight-labs/delightkit-evm': file:./tests/delightkit/vendor/delight-labs-delightkit-evm-0.0.0.tgz
   '@delight-labs/delightkit-walletconnect': file:./tests/delightkit/vendor/delight-labs-delightkit-walletconnect-0.0.0.tgz
+  'vite@*': 'catalog:'
+  'vitest@*': 'catalog:'
 
 peerDependencyRules:
   allowedVersions:
@@ -23,8 +25,7 @@ peerDependencyRules:
     typescript: '>=5 <7'
 
 catalog:
-  '@arethetypeswrong/cli': ^0.18.5
-  '@biomejs/biome': 2.5.10
+  '@arethetypeswrong/core': ^0.18.5
   '@changesets/changelog-github': ^1.0.1
   '@changesets/cli': ^3.0.3
   '@playwright/test': ^1.65.0
@@ -46,10 +47,10 @@ catalog:
   qr: 0.7.2
   react: ^19.3.1
   react-dom: ^19.3.1
-  tsdown: ^0.21.9
   typescript: ^6.0.0
   valibot: ^1.5.0
   viem: ^2.57.16
-  vite: ^8.3.6
-  vitest: ^4.1.12
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vite-plus: 1.8.0
+  vitest: 5.1.1
   wagmi: ^3.7.11

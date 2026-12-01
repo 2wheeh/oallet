@@ -28,20 +28,18 @@
     }
   },
   "scripts": {
-    "build": "tsdown",
-    "test:unit": "vitest run",
-    "test:build": "publint --strict && attw --pack . --profile esm-only",
+    "build": "vp pack",
+    "test:unit": "vp test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "valibot": "catalog:"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "catalog:",
+    "@arethetypeswrong/core": "catalog:",
     "@oallet/config": "workspace:*",
     "publint": "catalog:",
-    "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   }
 }

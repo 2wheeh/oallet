@@ -8,7 +8,7 @@ export default defineConfig({
   testMatch: '*.e2e.ts',
   use: { baseURL: 'http://127.0.0.1:4173' },
   webServer: {
-    command: 'vite fixture --config fixture/vite.config.ts',
+    command: 'vp -C fixture dev',
     reuseExistingServer: !process.env.CI,
     url: 'http://127.0.0.1:4173',
   },
