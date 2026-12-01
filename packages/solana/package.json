@@ -28,10 +28,8 @@
     }
   },
   "scripts": {
-    "build": "tsdown",
-    "test:unit": "vitest run",
-    "test:build": "publint --strict && attw --pack . --profile esm-only",
-    "typecheck": "tsc --noEmit"
+    "build": "vp pack",
+    "test:unit": "vp test"
   },
   "dependencies": {
     "@oallet/core": "workspace:^",
@@ -41,11 +39,10 @@
     "micro-key-producer": "catalog:"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "catalog:",
+    "@arethetypeswrong/core": "catalog:",
     "@oallet/config": "workspace:*",
     "publint": "catalog:",
-    "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   }
 }

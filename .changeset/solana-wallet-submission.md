@@ -13,11 +13,13 @@ import { createSolanaRpc, createSolanaRpcSubscriptions } from '@solana/kit'
 
 Wallet.create({
   profile,
-  chains: [{
-    chain: 'solana:localnet',
-    rpc: createSolanaRpc('http://127.0.0.1:8899'),
-    rpcSubscriptions: createSolanaRpcSubscriptions('ws://127.0.0.1:8900'),
-  }],
+  chains: [
+    {
+      chain: 'solana:localnet',
+      rpc: createSolanaRpc('http://127.0.0.1:8899'),
+      rpcSubscriptions: createSolanaRpcSubscriptions('ws://127.0.0.1:8900'),
+    },
+  ],
   transactionTimeoutMs: 30_000,
 })
 ```

@@ -7,6 +7,8 @@ autoInstallPeers: false
 strictPeerDependencies: true
 
 overrides:
+  # ConnectorKit 0.2.6 depends on @solana/kit 7, while @wallet-ui/core 4.4+ requires @solana/kit 8.4+.
+  '@solana/connector>@wallet-ui/core': 4.3.0
   'cuer>qr': 0.5.5
   # Prool still pins tar 7.2.0, which has known extraction vulnerabilities.
   'prool>tar': 7.5.22
@@ -22,7 +24,7 @@ overrides:
 peerDependencyRules:
   allowedVersions:
     # ws 7's optional native UTF-8 validator remains API-compatible with v6.
-    "ws@7>utf-8-validate": "6"
+    'ws@7>utf-8-validate': '6'
     # WalletConnect's transitive Solana packages have not widened their peer range for TypeScript 6 yet.
     typescript: '>=5 <7'
   ignoreMissing:

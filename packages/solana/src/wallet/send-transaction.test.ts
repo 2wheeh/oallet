@@ -16,7 +16,7 @@ import {
   setTransactionMessageLifetimeUsingBlockhash,
   type Transaction,
 } from '@solana/kit'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vite-plus/test'
 
 import * as Errors from '../errors/exports.js'
 import * as Identity from '../identity/identity.js'
@@ -206,9 +206,9 @@ test('rejection does not submit or confirm', async () => {
   await connect()
   const response = dispatch()
   const failed = expect(response).rejects.toThrow('User declined')
-  await (await wallet.requests.next('solana:signAndSendTransaction')).reject(
-    new Error('User declined'),
-  )
+  await (
+    await wallet.requests.next('solana:signAndSendTransaction')
+  ).reject(new Error('User declined'))
   await failed
   expect(rpc.submit).not.toHaveBeenCalled()
   expect(rpc.subscribe).not.toHaveBeenCalled()

@@ -59,10 +59,10 @@ passphrase, and the identity order Alice, Bob, Charlie, Dave, Eve, Frank, Grace,
 Heidi, Ivan, Judy. `Identity` from `oallet/core` exposes this `mnemonic` and `names`
 list for consumer test infrastructure.
 
-| Adapter | Derivation path for identity index `i` | Key type |
-| --- | --- | --- |
-| EVM | `m/44'/60'/0'/0/i` | secp256k1 |
-| Solana | `m/44'/501'/i'/0'` | Ed25519 via SLIP-0010 |
+| Adapter | Derivation path for identity index `i` | Key type              |
+| ------- | -------------------------------------- | --------------------- |
+| EVM     | `m/44'/60'/0'/0/i`                     | secp256k1             |
+| Solana  | `m/44'/501'/i'/0'`                     | Ed25519 via SLIP-0010 |
 
 For example, `Evm.Identity.alice` and `Solana.Identity.alice` both use index `0`.
 They are separate keys derived from the same mnemonic, not convertible addresses.
@@ -213,11 +213,13 @@ import { createSolanaRpc, createSolanaRpcSubscriptions } from '@solana/kit'
 
 const wallet = Wallet.create({
   profile,
-  chains: [{
-    chain: 'solana:localnet',
-    rpc: createSolanaRpc('http://127.0.0.1:8899'),
-    rpcSubscriptions: createSolanaRpcSubscriptions('ws://127.0.0.1:8900'),
-  }],
+  chains: [
+    {
+      chain: 'solana:localnet',
+      rpc: createSolanaRpc('http://127.0.0.1:8899'),
+      rpcSubscriptions: createSolanaRpcSubscriptions('ws://127.0.0.1:8900'),
+    },
+  ],
   transactionTimeoutMs: 30_000,
 })
 ```
