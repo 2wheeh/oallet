@@ -3,8 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:e2e": "playwright test",
-    "typecheck": "tsc --noEmit"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@delight-labs/delightkit": "file:vendor/delight-labs-delightkit-0.0.0.tgz",

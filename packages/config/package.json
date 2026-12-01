@@ -9,9 +9,6 @@
     "./tsconfig/library.json": "./tsconfig/library.json",
     "./pack": "./src/pack.ts"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "vite-plus": "catalog:"
   },

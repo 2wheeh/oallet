@@ -30,8 +30,7 @@
   "scripts": {
     "build": "vp pack",
     "test:e2e": "vp test src/wallet/onchain.test.ts",
-    "test:unit": "vp test --exclude src/wallet/onchain.test.ts",
-    "typecheck": "tsc --noEmit"
+    "test:unit": "vp test --exclude src/wallet/onchain.test.ts"
   },
   "dependencies": {
     "@oallet/core": "workspace:^"
