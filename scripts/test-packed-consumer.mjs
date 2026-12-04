@@ -20,6 +20,7 @@ const consumer = join(temporary, 'consumer')
 const minimalConsumer = join(temporary, 'minimal-consumer')
 const packageDirectories = [
   'core',
+  'cosmos',
   'evm',
   'playwright',
   'solana',
@@ -48,6 +49,7 @@ try {
   const packedFiles = await readdir(tarballs)
   for (const name of [
     '@oallet/core',
+    '@oallet/cosmos',
     '@oallet/evm',
     '@oallet/playwright',
     '@oallet/solana',

@@ -1,4 +1,10 @@
 import { Identity as CoreIdentity, Environment } from '@oallet/core'
+import {
+  Errors as CosmosErrors,
+  Identity as CosmosIdentity,
+  Signing as CosmosSigning,
+  Wallet as CosmosWallet,
+} from '@oallet/cosmos'
 import { Identity, Transport, Wallet } from '@oallet/evm'
 import { Fixture } from '@oallet/playwright'
 import {
@@ -9,6 +15,7 @@ import {
 import { Client } from '@oallet/walletconnect'
 import { createSolanaRpc, createSolanaRpcSubscriptions } from '@solana/kit'
 import * as CoreEntry from 'oallet/core'
+import * as CosmosEntry from 'oallet/cosmos'
 import * as EvmEntry from 'oallet/evm'
 import * as PlaywrightEntry from 'oallet/playwright'
 import * as SolanaEntry from 'oallet/solana'
@@ -26,9 +33,22 @@ const wallet = Wallet.eoa({
   id: 'packed-wallet',
   name: 'Packed Wallet',
 })
-const environment = Environment.create({
-  wallets: [wallet],
+const cosmosWallet = CosmosWallet.keplr({
+  accounts: [CosmosIdentity.alice],
+  chains: [{ bech32Prefix: 'osmo', chainId: 'osmosis-1' }],
+  id: 'packed-cosmos-wallet',
+  name: 'Packed Cosmos Wallet',
 })
+const environment = Environment.create({
+  wallets: [wallet, cosmosWallet],
+})
+const chainError = new CosmosErrors.ChainNotRegisteredError(
+  'There is no chain info for custom-1',
+)
+const cosmosChains = environment.wallet('packed-cosmos-wallet').chains.list()
+const signRequestHandle = environment
+  .wallet('packed-cosmos-wallet')
+  .requests.next('keplr_signDirect')
 const solanaProfile = SolanaProfile.keypair({
   accounts: [SolanaIdentity.alice],
   chains: ['solana:localnet'],
@@ -58,9 +78,14 @@ const pairingTimeout = new WalletConnectEntry.Errors.PairingTimeoutError(
 )
 
 const publicSurface = {
+  chainError,
   clientCreate: Client.create,
   coreEnvironment: CoreEntry.Environment,
   coreIdentity: CoreEntry.Identity,
+  cosmosChains,
+  cosmosProfile: CosmosEntry.Profile,
+  cosmosSigning: CosmosSigning.verifyDirectSignature,
+  cosmosWallet: CosmosEntry.Wallet,
   environment,
   evmProfile: EvmEntry.Profile,
   evmTransport: EvmEntry.Transport,
@@ -69,6 +94,7 @@ const publicSurface = {
   mnemonic: CoreIdentity.mnemonic,
   pairingTimeout,
   playwrightFixture: PlaywrightEntry.Fixture,
+  signRequestHandle,
   solanaEnvironment,
   solanaProfile: SolanaEntry.Profile,
   walletConnectClient: WalletConnectEntry.Client,

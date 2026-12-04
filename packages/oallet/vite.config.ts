@@ -5,6 +5,7 @@ export default defineConfig({
   pack: defineLibrary({
     entry: {
       core: 'src/core.ts',
+      cosmos: 'src/cosmos.ts',
       evm: 'src/evm.ts',
       playwright: 'src/playwright.ts',
       solana: 'src/solana.ts',
