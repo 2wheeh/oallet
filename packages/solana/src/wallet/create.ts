@@ -1,5 +1,6 @@
-import type { Wallet as CoreWallet, Json } from '@oallet/core'
+import type { Request as CoreRequest, Wallet as CoreWallet, Json } from '@oallet/core'
 import {
+  type Address,
   createSignableMessage,
   getBase58Encoder,
   getCompiledTransactionMessageDecoder,
@@ -33,15 +34,68 @@ export type Controls = {
   readonly connections: Connection.Collection
 }
 
-export type RequestResults = {
-  readonly 'standard:connect': Connection.Instance
-  readonly 'solana:signAndSendTransaction': readonly {
-    readonly signature: readonly number[]
-  }[]
+export type RequestDefinitions = {
+  readonly 'solana:signAndSendTransaction': CoreRequest.Definition<
+    readonly {
+      readonly address: Address
+      readonly chain?: Profile.Chain | undefined
+      readonly options?: SendOptions | undefined
+      readonly transaction: readonly number[]
+    }[],
+    {
+      readonly accounts: readonly Address[]
+      readonly chains: readonly (Profile.Chain | null)[]
+      readonly options: readonly SendOptions[]
+      readonly transactions: readonly (readonly number[])[]
+      readonly type: 'signAndSendTransaction'
+    },
+    readonly { readonly signature: readonly number[] }[]
+  >
+  readonly 'solana:signMessage': CoreRequest.Definition<
+    readonly { readonly address: Address; readonly message: readonly number[] }[],
+    {
+      readonly accounts: readonly Address[]
+      readonly messages: readonly (readonly number[])[]
+      readonly type: 'signMessage'
+    },
+    readonly {
+      readonly signature: readonly number[]
+      readonly signedMessage: readonly number[]
+    }[]
+  >
+  readonly 'solana:signTransaction': CoreRequest.Definition<
+    readonly {
+      readonly address: Address
+      readonly chain?: Profile.Chain | undefined
+      readonly transaction: readonly number[]
+    }[],
+    {
+      readonly accounts: readonly Address[]
+      readonly chains: readonly (Profile.Chain | null)[]
+      readonly transactions: readonly (readonly number[])[]
+      readonly type: 'signTransaction'
+    },
+    readonly { readonly signedTransaction: readonly number[] }[]
+  >
+  readonly 'standard:connect': CoreRequest.Definition<
+    readonly [{ readonly silent?: boolean | undefined }?] | undefined,
+    {
+      readonly accounts: readonly Address[]
+      readonly chains: readonly Profile.Chain[]
+      readonly type: 'connect'
+    },
+    Connection.Instance
+  >
 }
 
-export type Instance = CoreWallet.Adapter<Controls, RequestResults> & {
-  readonly profile: Profile.Definition
+export type RequestResults = RequestDefinitions
+
+export type Instance<Id extends string = string> = CoreWallet.Adapter<
+  Controls,
+  RequestDefinitions,
+  Profile.Definition<Id>
+> & {
+  readonly profile: Profile.Definition<Id>
 }
 
 type AccountView = {
@@ -63,7 +117,9 @@ type ConnectionState = {
   status: 'active' | 'disposed' | 'stale'
 }
 
-export function create(options: create.Options): Instance {
+export function create<const Id extends string = string>(
+  options: create.Options<Id>,
+): Instance<Id> {
   const { profile } = options
   const bindings = new Map<Profile.Chain, ChainBinding>()
   for (const binding of options.chains ?? []) {
@@ -406,14 +462,14 @@ export function create(options: create.Options): Instance {
 }
 
 export declare namespace create {
-  type Options = {
-    readonly profile: Profile.Definition
+  type Options<Id extends string = string> = {
+    readonly profile: Profile.Definition<Id>
     /** Omit for signing only; otherwise bind every chain in the profile. */
     readonly chains?: readonly ChainBinding[] | undefined
     /** Maximum submission/confirmation duration per transaction, after approval. Default: 30 seconds. */
     readonly transactionTimeoutMs?: number | undefined
   }
-  type ReturnType = Instance
+  type ReturnType<Id extends string = string> = Instance<Id>
 }
 
 function getConnection(

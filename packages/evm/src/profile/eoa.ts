@@ -9,9 +9,15 @@ export type Data = {
   readonly defaultChainId: number
 }
 
-export type Definition = Profile.Definition<Data, 'eip155:eoa'>
+export type Definition<Id extends string = string> = Profile.Definition<
+  Data,
+  'eip155:eoa',
+  Id
+>
 
-export function eoa(options: eoa.Options): Definition {
+export function eoa<const Id extends string = string>(
+  options: eoa.Options<Id>,
+): Definition<Id> {
   if (options.accounts.length === 0)
     throw new InvalidProfileError('At least one account is required')
   if (
@@ -45,14 +51,14 @@ export function eoa(options: eoa.Options): Definition {
 }
 
 export declare namespace eoa {
-  type Options = {
+  type Options<Id extends string = string> = {
     readonly accounts: readonly Identity.Preset[]
     readonly chains: readonly number[]
     readonly defaultChainId?: number | undefined
     readonly icon?: string | undefined
-    readonly id: string
+    readonly id: Id
     readonly name: string
     readonly rdns?: string | undefined
   }
-  type ReturnType = Definition
+  type ReturnType<Id extends string = string> = Definition<Id>
 }
