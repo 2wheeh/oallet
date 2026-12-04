@@ -37,32 +37,43 @@ export type Handle<
   ? { readonly params?: Params | undefined }
   : { readonly params: Params })
 
-export type ParamsFor<
+type MatchingDefinition<
   Requests extends object,
   Method extends string,
-> = Method extends keyof Requests
-  ? Requests[Method] extends Definition<infer Params, unknown, unknown>
+> = Requests extends unknown
+  ? Method extends keyof Requests
+    ? Requests[Method]
+    : never
+  : never
+
+type ExtractParams<Item> =
+  Item extends Definition<infer Params, unknown, unknown>
     ? Params
     : Json.Value | undefined
-  : Json.Value | undefined
 
-export type DataFor<
-  Requests extends object,
-  Method extends string,
-> = Method extends keyof Requests
-  ? Requests[Method] extends Definition<unknown, infer Data, unknown>
-    ? Data
-    : Json.Value
-  : Json.Value
+type ExtractData<Item> =
+  Item extends Definition<unknown, infer Data, unknown> ? Data : Json.Value
 
-export type ResultFor<
-  Requests extends object,
-  Method extends string,
-> = Method extends keyof Requests
-  ? Requests[Method] extends Definition<unknown, unknown, infer Approval>
-    ? Approval
-    : Requests[Method]
-  : Json.Value
+type ExtractResult<Item> =
+  Item extends Definition<unknown, unknown, infer Approval> ? Approval : Item
+
+export type ParamsFor<Requests extends object, Method extends string> = [
+  MatchingDefinition<Requests, Method>,
+] extends [never]
+  ? Json.Value | undefined
+  : ExtractParams<MatchingDefinition<Requests, Method>>
+
+export type DataFor<Requests extends object, Method extends string> = [
+  MatchingDefinition<Requests, Method>,
+] extends [never]
+  ? Json.Value
+  : ExtractData<MatchingDefinition<Requests, Method>>
+
+export type ResultFor<Requests extends object, Method extends string> = [
+  MatchingDefinition<Requests, Method>,
+] extends [never]
+  ? Json.Value
+  : ExtractResult<MatchingDefinition<Requests, Method>>
 
 export type HandleFor<Requests extends object, Method extends string> = Handle<
   ResultFor<Requests, Method>,

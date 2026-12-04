@@ -45,9 +45,10 @@ export type AdapterContext = {
 export type Adapter<
   Controls extends object = object,
   Requests extends object = object,
+  ProfileType extends Profile.Definition = Profile.Definition,
 > = {
   readonly controls?: Controls | undefined
-  readonly profile: Profile.Definition
+  readonly profile: ProfileType
   readonly requestDefinitions?: Requests | undefined
   bind?(context: AdapterContext): void
   dispose?(): void | Promise<void>
@@ -62,8 +63,9 @@ export type Adapter<
 export type Instance<
   Controls extends object = object,
   Requests extends object = object,
+  ProfileType extends Profile.Definition = Profile.Definition,
 > = Controls & {
-  readonly profile: Profile.Definition
+  readonly profile: ProfileType
   readonly requests: Request.Queue<Requests>
   autoApprove<Result>(callback: () => Result | Promise<Result>): Promise<Result>
 }

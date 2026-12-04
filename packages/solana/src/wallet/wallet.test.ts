@@ -12,8 +12,9 @@ import {
   setTransactionMessageFeePayer,
   setTransactionMessageLifetimeUsingBlockhash,
 } from '@solana/kit'
-import { expect, test, vi } from 'vite-plus/test'
+import { expect, expectTypeOf, test, vi } from 'vite-plus/test'
 
+import type * as Connection from '../connection/connection.js'
 import * as Errors from '../errors/exports.js'
 import * as Identity from '../identity/exports.js'
 import * as Profile from '../profile/exports.js'
@@ -562,6 +563,77 @@ test('reset removes authorization for every origin and permits a fresh approval'
     { address: Identity.alice.address },
     { address: Identity.bob.address },
   ])
+})
+
+test('supports Wallet.keypair shorthand and full typed request handles', async () => {
+  const walletAdapter = Wallet.keypair({
+    accounts: [Identity.alice],
+    chains: ['solana:localnet'],
+    id: 'solana-shorthand',
+    name: 'Solana Shorthand',
+  })
+  const environment = Environment.create({ wallets: [walletAdapter] })
+  const wallet = environment.wallet('solana-shorthand')
+
+  expectTypeOf(wallet.profile.id).toEqualTypeOf<'solana-shorthand'>()
+
+  const connectPromise = environment.dispatch({
+    method: 'standard:connect',
+    origin: 'https://app.example',
+    params: [],
+    walletId: 'solana-shorthand',
+  })
+  const connectRequest = await wallet.requests.next('standard:connect')
+  expectTypeOf(connectRequest.approve()).toEqualTypeOf<Promise<Connection.Instance>>()
+  const connection = await connectRequest.approve()
+  expect(connection.origin).toBe('https://app.example')
+  await connectPromise
+
+  const messagePromise = environment.dispatch({
+    method: 'solana:signMessage',
+    origin: 'https://app.example',
+    params: [{ address: Identity.alice.address, message: [1, 2, 3] }],
+    walletId: 'solana-shorthand',
+  })
+  const messageRequest = await wallet.requests.next('solana:signMessage')
+  expectTypeOf(messageRequest.data).toMatchTypeOf<{
+    readonly type: 'signMessage'
+  }>()
+  expectTypeOf(messageRequest.approve()).toEqualTypeOf<
+    Promise<
+      readonly {
+        readonly signature: readonly number[]
+        readonly signedMessage: readonly number[]
+      }[]
+    >
+  >()
+  const signedMessages = await messageRequest.approve()
+  expect(signedMessages).toHaveLength(1)
+  await expect(messagePromise).resolves.toEqual(signedMessages)
+
+  const txBytes = transactionBytes()
+  const txPromise = environment.dispatch({
+    method: 'solana:signTransaction',
+    origin: 'https://app.example',
+    params: [
+      {
+        address: Identity.alice.address,
+        chain: 'solana:localnet',
+        transaction: txBytes,
+      },
+    ],
+    walletId: 'solana-shorthand',
+  })
+  const txRequest = await wallet.requests.next('solana:signTransaction')
+  expectTypeOf(txRequest.data).toMatchTypeOf<{
+    readonly type: 'signTransaction'
+  }>()
+  expectTypeOf(txRequest.approve()).toEqualTypeOf<
+    Promise<readonly { readonly signedTransaction: readonly number[] }[]>
+  >()
+  const signedTxs = await txRequest.approve()
+  expect(signedTxs).toHaveLength(1)
+  await expect(txPromise).resolves.toEqual(signedTxs)
 })
 
 async function connect(

@@ -14,7 +14,11 @@ export type Data = {
   readonly chains: readonly Chain[]
 }
 
-export type Definition = Profile.Definition<Data, 'solana:keypair'>
+export type Definition<Id extends string = string> = Profile.Definition<
+  Data,
+  'solana:keypair',
+  Id
+>
 
 const supportedChains = new Set<Chain>([
   'solana:devnet',
@@ -23,7 +27,9 @@ const supportedChains = new Set<Chain>([
   'solana:testnet',
 ])
 
-export function keypair(options: keypair.Options): Definition {
+export function keypair<const Id extends string = string>(
+  options: keypair.Options<Id>,
+): Definition<Id> {
   if (options.accounts.length === 0) {
     throw new InvalidProfileError('At least one account is required')
   }
@@ -54,13 +60,13 @@ export function keypair(options: keypair.Options): Definition {
 }
 
 export declare namespace keypair {
-  type Options = {
+  type Options<Id extends string = string> = {
     readonly accounts: readonly Identity.Preset[]
     readonly chains: readonly Chain[]
     readonly icon?: string | undefined
-    readonly id: string
+    readonly id: Id
     readonly name: string
     readonly rdns?: string | undefined
   }
-  type ReturnType = Definition
+  type ReturnType<Id extends string = string> = Definition<Id>
 }

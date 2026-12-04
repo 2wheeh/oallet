@@ -77,8 +77,12 @@ export type RequestDefinitions = {
   >
 }
 
-export type Instance = CoreWallet.Adapter<Controls, RequestDefinitions> & {
-  readonly profile: Profile.Definition
+export type Instance<Id extends string = string> = CoreWallet.Adapter<
+  Controls,
+  RequestDefinitions,
+  Profile.Definition<Id>
+> & {
+  readonly profile: Profile.Definition<Id>
 }
 
 type ConnectionState = {
@@ -116,7 +120,9 @@ const readMethods = new Set([
   'web3_clientVersion',
 ])
 
-export function create(options: create.Options): Instance {
+export function create<const Id extends string = string>(
+  options: create.Options<Id>,
+): Instance<Id> {
   const { profile } = options
   const runtime = Runtime.create({ chains: options.chains })
   let emit: CoreWallet.AdapterContext['emit'] = async () => undefined
@@ -142,7 +148,7 @@ export function create(options: create.Options): Instance {
     }),
   })
 
-  const adapter: Instance = {
+  const adapter: Instance<Id> = {
     bind(context) {
       emit = context.emit
     },
@@ -394,11 +400,11 @@ export function create(options: create.Options): Instance {
 }
 
 export declare namespace create {
-  type Options = {
+  type Options<Id extends string = string> = {
     readonly chains: readonly Runtime.ChainBinding[]
-    readonly profile: Profile.Definition
+    readonly profile: Profile.Definition<Id>
   }
-  type ReturnType = Instance
+  type ReturnType<Id extends string = string> = Instance<Id>
 }
 
 function getConnection(

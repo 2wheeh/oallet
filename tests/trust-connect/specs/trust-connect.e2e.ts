@@ -5,11 +5,7 @@ import {
   Wallet as EvmWallet,
 } from '@oallet/evm'
 import { Fixture, Qr } from '@oallet/playwright'
-import {
-  Identity as SolanaIdentity,
-  Profile as SolanaProfile,
-  Wallet as SolanaWallet,
-} from '@oallet/solana'
+import { Identity as SolanaIdentity, Wallet as SolanaWallet } from '@oallet/solana'
 import { Client } from '@oallet/walletconnect'
 import { test as base, expect, type Locator } from '@playwright/test'
 import { getBase58Encoder } from '@solana/kit'
@@ -18,12 +14,7 @@ import { mainnet } from 'viem/chains'
 
 const projectId = process.env.VITE_WC_PROJECT_ID
 const walletId = 'trust-connect-wallet'
-const solanaProfile = SolanaProfile.keypair({
-  accounts: [SolanaIdentity.alice],
-  chains: ['solana:mainnet'],
-  id: 'trust-connect-solana-wallet',
-  name: 'Oallet Trust Connect Solana Wallet',
-})
+const solanaWalletId = 'trust-connect-solana-wallet'
 const test = Fixture.extend(base, {
   environment: () =>
     Environment.create({
@@ -39,7 +30,12 @@ const test = Fixture.extend(base, {
           id: walletId,
           name: 'Oallet Trust Connect Wallet',
         }),
-        SolanaWallet.create({ profile: solanaProfile }),
+        SolanaWallet.keypair({
+          accounts: [SolanaIdentity.alice],
+          chains: ['solana:mainnet'],
+          id: solanaWalletId,
+          name: 'Oallet Trust Connect Solana Wallet',
+        }),
       ],
     }),
 })
@@ -53,7 +49,7 @@ test('connects and signs through Trust Connect Wallet Standard discovery', async
   await expect(connect).toBeEnabled()
   await connect.click()
   const connectRequest = await oallet
-    .wallet(solanaProfile.id)
+    .wallet(solanaWalletId)
     .requests.next('standard:connect')
   await connectRequest.approve()
 
@@ -63,7 +59,7 @@ test('connects and signs through Trust Connect Wallet Standard discovery', async
   )
   await page.getByRole('button', { name: 'Sign Solana message' }).click()
   const signRequest = await oallet
-    .wallet(solanaProfile.id)
+    .wallet(solanaWalletId)
     .requests.next('solana:signMessage')
   await signRequest.approve()
 

@@ -1,5 +1,6 @@
 import pkg from '../../package.json' with { type: 'json' }
 import * as Json from '../json/json.js'
+import type * as Profile from '../profile/profile.js'
 import type * as Request from '../request/request.js'
 import type * as Trace from '../trace/trace.js'
 import type * as Wallet from '../wallet/wallet.js'
@@ -54,6 +55,7 @@ export type Snapshot = {
 export type Instance<
   Controls extends object = object,
   Requests extends object = object,
+  Adapters extends readonly Wallet.Adapter[] = readonly Wallet.Adapter[],
 > = {
   readonly [controller]: Controller
   readonly profiles: readonly Wallet.Adapter['profile'][]
@@ -63,14 +65,59 @@ export type Instance<
   reset(): Promise<void>
   restore(snapshot: Snapshot): Promise<void>
   snapshot(): Promise<Snapshot>
-  wallet(id: string): Wallet.Instance<Controls, Requests>
+  wallet<const Id extends string>(id: Id): WalletForId<Adapters, Controls, Requests, Id>
 }
 
-type AdapterControls<Adapters extends readonly Wallet.Adapter[]> =
-  Adapters[number] extends Wallet.Adapter<infer Controls, object> ? Controls : object
+type AdapterControls<Adapter extends Wallet.Adapter> =
+  Adapter extends Wallet.Adapter<
+    infer Controls extends object,
+    object,
+    Profile.Definition
+  >
+    ? [unknown] extends [Controls]
+      ? object
+      : Controls
+    : object
 
-type AdapterRequests<Adapters extends readonly Wallet.Adapter[]> =
-  Adapters[number] extends Wallet.Adapter<object, infer Requests> ? Requests : object
+type AdapterRequests<Adapter extends Wallet.Adapter> =
+  Adapter extends Wallet.Adapter<
+    object,
+    infer Requests extends object,
+    Profile.Definition
+  >
+    ? [unknown] extends [Requests]
+      ? object
+      : Requests
+    : object
+
+type AdapterProfile<Adapter extends Wallet.Adapter> =
+  Adapter extends Wallet.Adapter<object, object, infer ProfileType>
+    ? ProfileType
+    : Adapter['profile']
+
+type AdapterWallet<Adapter extends Wallet.Adapter> = Adapter extends unknown
+  ? Wallet.Instance<
+      AdapterControls<Adapter>,
+      AdapterRequests<Adapter>,
+      AdapterProfile<Adapter>
+    >
+  : never
+
+type WalletForId<
+  Adapters extends readonly Wallet.Adapter[],
+  Controls extends object,
+  Requests extends object,
+  Id extends string,
+> = string extends Id
+  ? Wallet.Instance<Controls, Requests>
+  : Extract<
+        Adapters[number],
+        { readonly profile: { readonly id: Id } }
+      > extends infer Matched extends Wallet.Adapter
+    ? [Matched] extends [never]
+      ? Wallet.Instance<Controls, Requests>
+      : AdapterWallet<Matched>
+    : Wallet.Instance<Controls, Requests>
 
 type MutableRequest = Request.Handle & {
   cancel(reason: Trace.RequestCancelled['reason']): void
@@ -159,7 +206,11 @@ class Journal {
 
 export function create<const Adapters extends readonly Wallet.Adapter[]>(
   options: create.Options<Adapters>,
-): Instance<AdapterControls<Adapters>, AdapterRequests<Adapters>> {
+): Instance<
+  AdapterControls<Adapters[number]>,
+  AdapterRequests<Adapters[number]>,
+  Adapters
+> {
   const wallets = new Map<string, WalletState>()
   const journal = new Journal()
   const listeners = new Set<(event: ProviderEvent) => void | Promise<void>>()
@@ -204,7 +255,11 @@ export function create<const Adapters extends readonly Wallet.Adapter[]>(
     })
   }
 
-  const environment: Instance<AdapterControls<Adapters>, AdapterRequests<Adapters>> = {
+  const environment: Instance<
+    AdapterControls<Adapters[number]>,
+    AdapterRequests<Adapters[number]>,
+    Adapters
+  > = {
     [controller]: {
       delivery(input) {
         assertActive()
@@ -401,7 +456,7 @@ export function create<const Adapters extends readonly Wallet.Adapter[]>(
       journal.record({ type: 'environment.snapshot' })
       return snapshot
     },
-    wallet(id: string) {
+    wallet<const Id extends string>(id: Id) {
       assertActive()
       const state = getWallet(wallets, id)
       return Object.assign({}, state.adapter.controls, {
@@ -415,9 +470,11 @@ export function create<const Adapters extends readonly Wallet.Adapter[]>(
             state.autoApproveScopes = Math.max(0, state.autoApproveScopes - 1)
           }
         },
-      }) as unknown as Wallet.Instance<
-        AdapterControls<Adapters>,
-        AdapterRequests<Adapters>
+      }) as unknown as WalletForId<
+        Adapters,
+        AdapterControls<Adapters[number]>,
+        AdapterRequests<Adapters[number]>,
+        Id
       >
     },
   }

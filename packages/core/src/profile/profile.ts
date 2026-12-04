@@ -6,11 +6,12 @@ import * as Json from '../json/json.js'
 export type Definition<
   Data extends Json.Value = Json.Value,
   Kind extends string = string,
+  Id extends string = string,
 > = {
   readonly data: Data
   readonly fingerprint: string
   readonly icon?: string | undefined
-  readonly id: string
+  readonly id: Id
   readonly kind: Kind
   readonly name: string
   readonly rdns?: string | undefined
@@ -19,7 +20,8 @@ export type Definition<
 export type Input<
   Data extends Json.Value = Json.Value,
   Kind extends string = string,
-> = Omit<Definition<Data, Kind>, 'fingerprint'>
+  Id extends string = string,
+> = Omit<Definition<Data, Kind, Id>, 'fingerprint'>
 
 export class InvalidError extends BaseError {
   override readonly code = 'OALLET_PROFILE_INVALID'
@@ -35,9 +37,11 @@ const inputSchema = v.strictObject({
   rdns: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 })
 
-export function define<const Data extends Json.Value, const Kind extends string>(
-  input: Input<Data, Kind>,
-): Definition<Data, Kind> {
+export function define<
+  const Data extends Json.Value,
+  const Kind extends string,
+  const Id extends string = string,
+>(input: Input<Data, Kind, Id>): Definition<Data, Kind, Id> {
   const result = v.safeParse(inputSchema, input)
   if (!result.success) throw new InvalidError('Profile fields must be non-empty strings')
   try {
@@ -57,18 +61,20 @@ export function define<const Data extends Json.Value, const Kind extends string>
     ...normalized,
     fingerprint: fingerprint(normalized),
   }
-  return Json.freeze(profile) as Definition<Data, Kind>
+  return Json.freeze(profile) as Definition<Data, Kind, Id>
 }
 
 export declare namespace define {
   type Options<
     Data extends Json.Value = Json.Value,
     Kind extends string = string,
-  > = Input<Data, Kind>
+    Id extends string = string,
+  > = Input<Data, Kind, Id>
   type ReturnType<
     Data extends Json.Value = Json.Value,
     Kind extends string = string,
-  > = Definition<Data, Kind>
+    Id extends string = string,
+  > = Definition<Data, Kind, Id>
 }
 
 function fingerprint(profile: Json.Value): string {

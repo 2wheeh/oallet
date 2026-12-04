@@ -5,7 +5,9 @@ import * as Profile from '../profile/eoa.js'
 import { assertUniqueBindings } from '../runtime/create.js'
 import { create, type Instance } from './create.js'
 
-export function eoa(options: eoa.Options): Instance {
+export function eoa<const Id extends string = string>(
+  options: eoa.Options<Id>,
+): Instance<Id> {
   assertUniqueBindings(options.chains)
   const profile = Profile.eoa({
     accounts: options.accounts,
@@ -23,7 +25,7 @@ export function eoa(options: eoa.Options): Instance {
 }
 
 export declare namespace eoa {
-  type Options = {
+  type Options<Id extends string = string> = {
     readonly accounts: readonly Identity.Preset[]
     readonly chains: readonly {
       readonly chain: Chain
@@ -31,9 +33,9 @@ export declare namespace eoa {
     }[]
     readonly defaultChainId?: number | undefined
     readonly icon?: string | undefined
-    readonly id: string
+    readonly id: Id
     readonly name: string
     readonly rdns?: string | undefined
   }
-  type ReturnType = Instance
+  type ReturnType<Id extends string = string> = Instance<Id>
 }

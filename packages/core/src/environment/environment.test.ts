@@ -1,6 +1,7 @@
-import { expect, test } from 'vite-plus/test'
+import { expect, expectTypeOf, test } from 'vite-plus/test'
 import pkg from '../../package.json' with { type: 'json' }
 import * as Profile from '../profile/exports.js'
+import type * as Request from '../request/exports.js'
 import type * as Wallet from '../wallet/exports.js'
 import * as Environment from './exports.js'
 
@@ -362,4 +363,99 @@ test('disposes every wallet in reverse order and aggregates failures', async () 
       walletId: 'wallet',
     }),
   ).rejects.toBeInstanceOf(Environment.EnvironmentDisposedError)
+})
+
+test('narrows wallet controls, profile id, and request handles per wallet id while preserving union fallback', async () => {
+  type AlphaRequests = {
+    readonly alpha_connect: Request.Definition<
+      readonly [chain: string],
+      { readonly step: 'alpha' },
+      string
+    >
+  }
+  type BetaRequests = {
+    readonly beta_sign: Request.Definition<
+      readonly [payload: number],
+      { readonly step: 'beta' },
+      boolean
+    >
+  }
+  type AlphaControls = { readonly alphaOnly: () => string }
+  type BetaControls = { readonly betaOnly: () => number }
+
+  const alpha: Wallet.Adapter<
+    AlphaControls,
+    AlphaRequests,
+    Profile.Definition<{ readonly kind: 'a' }, 'alpha', 'wallet-a'>
+  > = {
+    controls: { alphaOnly: () => 'ok' },
+    profile: Profile.define({
+      data: { kind: 'a' },
+      id: 'wallet-a',
+      kind: 'alpha',
+      name: 'Alpha',
+    }),
+    prepare() {
+      return { type: 'interactive', approve: () => 'signed', data: { step: 'alpha' } }
+    },
+    reset() {},
+    restore() {},
+    snapshot: () => null,
+    validateSnapshot() {},
+  }
+  const beta: Wallet.Adapter<
+    BetaControls,
+    BetaRequests,
+    Profile.Definition<{ readonly kind: 'b' }, 'beta', 'wallet-b'>
+  > = {
+    controls: { betaOnly: () => 42 },
+    profile: Profile.define({
+      data: { kind: 'b' },
+      id: 'wallet-b',
+      kind: 'beta',
+      name: 'Beta',
+    }),
+    prepare() {
+      return { type: 'interactive', approve: () => true, data: { step: 'beta' } }
+    },
+    reset() {},
+    restore() {},
+    snapshot: () => null,
+    validateSnapshot() {},
+  }
+
+  const environment = Environment.create({ wallets: [alpha, beta] })
+  const walletA = environment.wallet('wallet-a')
+  const walletB = environment.wallet('wallet-b')
+
+  expectTypeOf(walletA.profile.id).toEqualTypeOf<'wallet-a'>()
+  expectTypeOf(walletA.alphaOnly).toEqualTypeOf<() => string>()
+  expectTypeOf(walletB.profile.id).toEqualTypeOf<'wallet-b'>()
+  expectTypeOf(walletB.betaOnly).toEqualTypeOf<() => number>()
+
+  const alphaDispatch = environment.dispatch({
+    method: 'alpha_connect',
+    origin: 'https://app.example',
+    params: ['cosmos'],
+    walletId: 'wallet-a',
+  })
+  const alphaRequest = await walletA.requests.next('alpha_connect')
+  expectTypeOf(alphaRequest.data).toEqualTypeOf<{ readonly step: 'alpha' }>()
+  expectTypeOf(alphaRequest.approve()).toEqualTypeOf<Promise<string>>()
+  await expect(alphaRequest.approve()).resolves.toBe('signed')
+  await alphaDispatch
+
+  const dynamicId: string = 'wallet-b'
+  const dynamicWallet = environment.wallet(dynamicId)
+  const betaDispatch = environment.dispatch({
+    method: 'beta_sign',
+    origin: 'https://app.example',
+    params: [1],
+    walletId: 'wallet-b',
+  })
+  const betaRequest = await dynamicWallet.requests.next('beta_sign')
+  expectTypeOf(betaRequest.data).toEqualTypeOf<{ readonly step: 'beta' }>()
+  expectTypeOf(betaRequest.approve()).toEqualTypeOf<Promise<boolean>>()
+  await expect(betaRequest.approve()).resolves.toBe(true)
+  await betaDispatch
 })
