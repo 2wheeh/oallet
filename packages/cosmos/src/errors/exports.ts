@@ -1,0 +1,15 @@
+export {
+  ChainNotRegisteredError,
+  ConnectionDisposedError,
+  ConnectionNotFoundError,
+  DuplicateChainError,
+  InvalidParamsError,
+  InvalidProfileError,
+  LedgerDirectUnsupportedError,
+  SignerMismatchError,
+  SigningError,
+  StaleConnectionError,
+  UnauthorizedError,
+  UnsupportedMethodError,
+  WalletDisconnectedError,
+} from './errors.js'

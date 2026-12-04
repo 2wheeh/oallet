@@ -1,6 +1,12 @@
 import { strictEqual } from 'node:assert'
 import { createHash } from 'node:crypto'
 import { Identity as CoreIdentity, Environment } from '@oallet/core'
+import {
+  Identity as CosmosIdentity,
+  Profile as CosmosProfile,
+  Signing as CosmosSigning,
+  Wallet as CosmosWallet,
+} from '@oallet/cosmos'
 import { Identity, Profile, Transport, Wallet } from '@oallet/evm'
 import { Fixture, Qr } from '@oallet/playwright'
 import { Profile as SolanaProfile } from '@oallet/solana'
@@ -9,6 +15,12 @@ import {
   Environment as BundledEnvironment,
   Identity as BundledIdentity,
 } from 'oallet/core'
+import {
+  Identity as BundledCosmosIdentity,
+  Profile as BundledCosmosProfile,
+  Signing as BundledCosmosSigning,
+  Wallet as BundledCosmosWallet,
+} from 'oallet/cosmos'
 import {
   Profile as BundledProfile,
   Transport as BundledTransport,
@@ -24,6 +36,18 @@ import pkg from './node_modules/@oallet/core/package.json' with { type: 'json' }
 
 if (BundledEnvironment !== Environment) throw new Error('core entrypoints diverged')
 if (BundledIdentity !== CoreIdentity) throw new Error('identity entrypoints diverged')
+if (BundledCosmosIdentity !== CosmosIdentity) {
+  throw new Error('Cosmos identity entrypoints diverged')
+}
+if (BundledCosmosProfile !== CosmosProfile) {
+  throw new Error('Cosmos profile entrypoints diverged')
+}
+if (BundledCosmosSigning !== CosmosSigning) {
+  throw new Error('Cosmos signing entrypoints diverged')
+}
+if (BundledCosmosWallet !== CosmosWallet) {
+  throw new Error('Cosmos wallet entrypoints diverged')
+}
 if (BundledProfile !== Profile) throw new Error('EVM entrypoints diverged')
 if (BundledTransport !== Transport) throw new Error('EVM transport entrypoints diverged')
 if (BundledWallet !== Wallet) throw new Error('EVM wallet entrypoints diverged')
@@ -44,8 +68,22 @@ const wallet = Wallet.eoa({
   id: 'packed-wallet',
   name: 'Packed Wallet',
 })
+const cosmosWallet = CosmosWallet.keplr({
+  accounts: [CosmosIdentity.alice],
+  chains: [
+    { bech32Prefix: 'osmo', chainId: 'osmosis-1' },
+    {
+      algo: 'ethsecp256k1',
+      bech32Prefix: 'xpla',
+      chainId: 'dimension_37-1',
+      coinType: 60,
+    },
+  ],
+  id: 'packed-cosmos-wallet',
+  name: 'Packed Cosmos Wallet',
+})
 const environment = Environment.create({
-  wallets: [wallet],
+  wallets: [wallet, cosmosWallet],
 })
 const chainId = await environment.dispatch({
   method: 'eth_chainId',
@@ -53,6 +91,54 @@ const chainId = await environment.dispatch({
   walletId: wallet.profile.id,
 })
 if (chainId !== '0x7a69') throw new Error(`Unexpected chain: ${chainId}`)
+
+await environment.wallet('packed-cosmos-wallet').autoApprove(async () => {
+  await environment.dispatch({
+    method: 'keplr_enable',
+    origin: 'https://packed-consumer.example',
+    params: [['osmosis-1', 'dimension_37-1']],
+    walletId: cosmosWallet.profile.id,
+  })
+  const osmoKey = await environment.dispatch({
+    method: 'keplr_getKey',
+    origin: 'https://packed-consumer.example',
+    params: ['osmosis-1'],
+    walletId: cosmosWallet.profile.id,
+  })
+  const xplaKey = await environment.dispatch({
+    method: 'keplr_getKey',
+    origin: 'https://packed-consumer.example',
+    params: ['dimension_37-1'],
+    walletId: cosmosWallet.profile.id,
+  })
+  strictEqual(osmoKey.algo, 'secp256k1')
+  strictEqual(xplaKey.algo, 'ethsecp256k1')
+  strictEqual(xplaKey.ethereumHexAddress, Identity.alice.address)
+
+  const signResponse = await environment.dispatch({
+    method: 'keplr_signDirect',
+    origin: 'https://packed-consumer.example',
+    params: [
+      'dimension_37-1',
+      xplaKey.bech32Address,
+      {
+        accountNumber: '1',
+        authInfoBytes: 'AQI=',
+        bodyBytes: 'AwQ=',
+        chainId: 'dimension_37-1',
+      },
+    ],
+    walletId: cosmosWallet.profile.id,
+  })
+  strictEqual(
+    CosmosSigning.verifyDirectSignature(
+      signResponse.signed,
+      signResponse.signature,
+      'ethsecp256k1',
+    ),
+    true,
+  )
+})
 const snapshot = await environment.snapshot()
 if (snapshot.producedBy !== pkg.version) {
   throw new Error(`Unexpected snapshot producer: ${snapshot.producedBy}`)

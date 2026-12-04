@@ -18,6 +18,11 @@
       "types": "./dist/core.d.ts",
       "default": "./dist/core.js"
     },
+    "./cosmos": {
+      "source": "./src/cosmos.ts",
+      "types": "./dist/cosmos.d.ts",
+      "default": "./dist/cosmos.js"
+    },
     "./evm": {
       "source": "./src/evm.ts",
       "types": "./dist/evm.d.ts",
@@ -45,6 +50,10 @@
         "types": "./dist/core.d.ts",
         "default": "./dist/core.js"
       },
+      "./cosmos": {
+        "types": "./dist/cosmos.d.ts",
+        "default": "./dist/cosmos.js"
+      },
       "./evm": {
         "types": "./dist/evm.d.ts",
         "default": "./dist/evm.js"
@@ -68,6 +77,7 @@
   },
   "dependencies": {
     "@oallet/core": "workspace:^",
+    "@oallet/cosmos": "workspace:^",
     "@oallet/evm": "workspace:^",
     "@oallet/playwright": "workspace:^",
     "@oallet/solana": "workspace:^"
