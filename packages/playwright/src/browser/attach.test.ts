@@ -1,8 +1,9 @@
 import { Environment, Profile, type Wallet } from '@oallet/core'
+import * as Cosmos from '@oallet/cosmos'
 import { chromium, devices } from '@playwright/test'
 import { expect, test, vi } from 'vite-plus/test'
 
-import { DeliveryError } from '../errors/errors.js'
+import { DeliveryError, InvalidRequestError } from '../errors/errors.js'
 import * as Browser from './exports.js'
 
 const solanaAccount = {
@@ -701,5 +702,482 @@ test('bridges sign-and-send options, batches, signature bytes, and failures', as
     await context.close()
     await browser.close()
     await environment.dispose()
+  }
+}, 30_000)
+
+test('exposes Cosmos window.keplr alongside same-rdns EIP-6963 provider, signs Direct and Amino, enforces Ledger, and persists across reload', async () => {
+  const evmProfile = Profile.define({
+    data: {},
+    id: 'keplr-evm',
+    kind: 'eip155:eoa',
+    name: 'Keplr EVM',
+    rdns: 'app.keplr',
+  })
+  const evmAdapter: Wallet.Adapter = {
+    profile: evmProfile,
+    prepare(input) {
+      if (input.method === 'eth_chainId') return { type: 'return', value: '0x1' }
+      return { type: 'return', value: ['0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266'] }
+    },
+    reset() {},
+    restore() {},
+    snapshot: () => null,
+    state: () => ({ accounts: [], chainId: '0x1', connected: true }),
+    validateSnapshot() {},
+  }
+  const cosmosAdapter = Cosmos.Wallet.keplr({
+    accounts: [Cosmos.Identity.alice, Cosmos.Identity.bob],
+    chains: [
+      { bech32Prefix: 'osmo', chainId: 'osmosis-1', name: 'Osmosis' },
+      {
+        algo: 'ethsecp256k1',
+        bech32Prefix: 'xpla',
+        chainId: 'dimension_37-1',
+        coinType: 60,
+        name: 'XPLA',
+      },
+    ],
+    id: 'keplr-cosmos',
+    name: 'Keplr',
+    providerTarget: 'keplr',
+    rdns: 'app.keplr',
+  })
+  const environment = Environment.create({
+    wallets: [evmAdapter, cosmosAdapter],
+  })
+  const browser = await chromium.launch({ headless: true })
+  const context = await browser.newContext()
+  await context.route('https://app.example/**', (route) =>
+    route.fulfill({
+      body: '<!doctype html><title>Fixture</title>',
+      contentType: 'text/html',
+    }),
+  )
+  await Browser.attach({ context, environment })
+  const page = await context.newPage()
+
+  try {
+    await page.goto('https://app.example/')
+    const surfaceCheck = await page.evaluate(async () => {
+      const eip6963 = await new Promise<{ rdns: string; name: string }>((resolve) => {
+        window.addEventListener('eip6963:announceProvider', ((event: CustomEvent) => {
+          resolve(event.detail.info)
+        }) as EventListener)
+        window.dispatchEvent(new Event('eip6963:requestProvider'))
+      })
+      const win = window as typeof window & {
+        getOfflineSigner?: unknown
+        getOfflineSignerAuto?: unknown
+        getOfflineSignerOnlyAmino?: unknown
+        keplr?: {
+          enable(chainIds: string | string[]): Promise<void>
+        }
+      }
+      let unknownChainMessage = ''
+      try {
+        await win.keplr?.enable('cube_47-5')
+      } catch (error) {
+        unknownChainMessage = error instanceof Error ? error.message : String(error)
+      }
+      return {
+        eip6963,
+        hasAutoSigner: typeof win.getOfflineSignerAuto === 'function',
+        hasKeplr: Boolean(win.keplr),
+        hasOnlyAminoSigner: typeof win.getOfflineSignerOnlyAmino === 'function',
+        hasSigner: typeof win.getOfflineSigner === 'function',
+        unknownChainMessage,
+      }
+    })
+
+    expect(surfaceCheck.eip6963).toMatchObject({
+      name: 'Keplr EVM',
+      rdns: 'app.keplr',
+    })
+    expect(surfaceCheck.hasKeplr).toBe(true)
+    expect(surfaceCheck.hasSigner).toBe(true)
+    expect(surfaceCheck.hasOnlyAminoSigner).toBe(true)
+    expect(surfaceCheck.hasAutoSigner).toBe(true)
+    expect(surfaceCheck.unknownChainMessage).toContain(
+      'There is no chain info for cube_47-5',
+    )
+
+    const suggestPromise = page.evaluate(async () => {
+      const win = window as typeof window & {
+        keplr: { experimentalSuggestChain(info: unknown): Promise<void> }
+      }
+      await win.keplr.experimentalSuggestChain({
+        bech32Config: { bech32PrefixAccAddr: 'xpla' },
+        bip44: { coinType: 60 },
+        chainId: 'cube_47-5',
+        chainName: 'XPLA Testnet',
+        features: ['eth-address-gen', 'eth-key-sign'],
+      })
+    })
+    const cosmosWallet = environment.wallet('keplr-cosmos')
+    await (await cosmosWallet.requests.next('keplr_experimentalSuggestChain')).approve()
+    await suggestPromise
+
+    const enablePromise = page.evaluate(async () => {
+      const win = window as typeof window & {
+        keplr: {
+          enable(chainIds: string[]): Promise<void>
+          getKey(chainId: string): Promise<{
+            address: Uint8Array
+            algo: string
+            bech32Address: string
+            ethereumHexAddress?: string
+            isNanoLedger: boolean
+            name: string
+            pubKey: Uint8Array
+          }>
+        }
+      }
+      await win.keplr.enable(['osmosis-1', 'dimension_37-1', 'cube_47-5'])
+      const key = await win.keplr.getKey('dimension_37-1')
+      return {
+        addressLength: key.address.length,
+        algo: key.algo,
+        bech32Address: key.bech32Address,
+        ethereumHexAddress: key.ethereumHexAddress,
+        isAddressUint8: key.address instanceof Uint8Array,
+        isNanoLedger: key.isNanoLedger,
+        isPubKeyUint8: key.pubKey instanceof Uint8Array,
+        name: key.name,
+        pubKeyLength: key.pubKey.length,
+      }
+    })
+    const connection = await (await cosmosWallet.requests.next('keplr_enable')).approve()
+    const xplaKey = await enablePromise
+
+    expect(xplaKey).toEqual({
+      addressLength: 20,
+      algo: 'ethsecp256k1',
+      bech32Address: Cosmos.Identity.address(Cosmos.Identity.alice, {
+        algo: 'ethsecp256k1',
+        bech32Prefix: 'xpla',
+        coinType: 60,
+      }),
+      ethereumHexAddress: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
+      isAddressUint8: true,
+      isNanoLedger: false,
+      isPubKeyUint8: true,
+      name: 'Alice',
+      pubKeyLength: 33,
+    })
+
+    const directPromise = page.evaluate(
+      async ({ signer }) => {
+        const win = window as typeof window & {
+          keplr: {
+            signDirect(
+              chainId: string,
+              signer: string,
+              signDoc: {
+                accountNumber: bigint
+                authInfoBytes: Uint8Array
+                bodyBytes: Uint8Array
+                chainId: string
+              },
+              signOptions?: Record<string, boolean>,
+            ): Promise<{
+              signature: Cosmos.Signing.StdSignature
+              signed: {
+                accountNumber: bigint
+                authInfoBytes: Uint8Array
+                bodyBytes: Uint8Array
+                chainId: string
+              }
+            }>
+          }
+        }
+        const toB64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
+        const result = await win.keplr.signDirect(
+          'dimension_37-1',
+          signer,
+          {
+            accountNumber: 12n,
+            authInfoBytes: Uint8Array.from([1, 2]),
+            bodyBytes: Uint8Array.from([3, 4]),
+            chainId: 'dimension_37-1',
+          },
+          { preferNoSetFee: true },
+        )
+        return {
+          accountNumberIsBigInt: typeof result.signed.accountNumber === 'bigint',
+          accountNumberString: result.signed.accountNumber.toString(),
+          authInfoIsUint8: result.signed.authInfoBytes instanceof Uint8Array,
+          authInfoBase64: toB64(result.signed.authInfoBytes),
+          bodyIsUint8: result.signed.bodyBytes instanceof Uint8Array,
+          bodyBase64: toB64(result.signed.bodyBytes),
+          chainId: result.signed.chainId,
+          signature: result.signature,
+        }
+      },
+      { signer: xplaKey.bech32Address },
+    )
+    const directRequest = await cosmosWallet.requests.next('keplr_signDirect')
+    expect(directRequest.data.signOptions).toEqual({ preferNoSetFee: true })
+    await directRequest.approve()
+    const directResult = await directPromise
+    expect(directResult.accountNumberIsBigInt).toBe(true)
+    expect(directResult.authInfoIsUint8).toBe(true)
+    expect(directResult.bodyIsUint8).toBe(true)
+    expect(
+      Cosmos.Signing.verifyDirectSignature(
+        {
+          accountNumber: directResult.accountNumberString,
+          authInfoBytes: directResult.authInfoBase64,
+          bodyBytes: directResult.bodyBase64,
+          chainId: directResult.chainId,
+        },
+        directResult.signature,
+        'ethsecp256k1',
+      ),
+    ).toBe(true)
+
+    const aminoPromise = page.evaluate(async () => {
+      const win = window as typeof window & {
+        getOfflineSignerOnlyAmino(chainId: string): {
+          getAccounts(): Promise<
+            readonly { address: string; algo: string; pubkey: Uint8Array }[]
+          >
+          signAmino(
+            signer: string,
+            signDoc: unknown,
+          ): Promise<Cosmos.Signing.AminoSignResponse>
+          signDirect?: unknown
+        }
+      }
+      const signer = win.getOfflineSignerOnlyAmino('osmosis-1')
+      const accounts = await signer.getAccounts()
+      const first = accounts[0]
+      if (!first) throw new Error('Expected account')
+      const response = await signer.signAmino(first.address, {
+        account_number: '5',
+        chain_id: 'osmosis-1',
+        fee: { amount: [{ amount: '500', denom: 'uosmo' }], gas: '100000' },
+        memo: 'amino browser test',
+        msgs: [{ type: 'cosmos-sdk/MsgSend', value: { amount: '1' } }],
+        sequence: '2',
+      })
+      return {
+        hasSignDirect: 'signDirect' in signer,
+        pubkeyIsUint8: first.pubkey instanceof Uint8Array,
+        response,
+      }
+    })
+    await (await cosmosWallet.requests.next('keplr_signAmino')).approve()
+    const aminoResult = await aminoPromise
+    expect(aminoResult.hasSignDirect).toBe(false)
+    expect(aminoResult.pubkeyIsUint8).toBe(true)
+    expect(
+      Cosmos.Signing.verifyAminoSignature(
+        aminoResult.response.signed,
+        aminoResult.response.signature,
+        'secp256k1',
+      ),
+    ).toBe(true)
+
+    // Register keystorechange listener, then toggle Ledger & accounts from Node controls.
+    await page.evaluate(() => {
+      const count = { value: 0 }
+      window.addEventListener('keplr_keystorechange', () => {
+        count.value++
+      })
+      Object.assign(window, { __keplrKeystoreChanges: count })
+    })
+
+    await connection.setLedger(true)
+    const autoAfterLedger = await page.evaluate(async () => {
+      const win = window as typeof window & {
+        __keplrKeystoreChanges: { value: number }
+        getOfflineSignerAuto(chainId: string): Promise<Record<string, unknown>>
+      }
+      const autoSigner = await win.getOfflineSignerAuto('osmosis-1')
+      return {
+        changes: win.__keplrKeystoreChanges.value,
+        hasSignDirect: 'signDirect' in autoSigner,
+      }
+    })
+    expect(autoAfterLedger).toEqual({ changes: 1, hasSignDirect: false })
+
+    await connection.setAccounts([Cosmos.Identity.bob])
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const win = window as typeof window & {
+            __keplrKeystoreChanges: { value: number }
+            keplr: { getKey(chainId: string): Promise<{ name: string }> }
+          }
+          const key = await win.keplr.getKey('osmosis-1')
+          return { changes: win.__keplrKeystoreChanges.value, name: key.name }
+        }),
+      )
+      .toEqual({ changes: 2, name: 'Bob' })
+
+    // Reload keeps origin authorization active.
+    await page.reload()
+    const afterReload = await page.evaluate(async () => {
+      const win = window as typeof window & {
+        keplr: {
+          getKey(chainId: string): Promise<{ isNanoLedger: boolean; name: string }>
+        }
+      }
+      return win.keplr.getKey('dimension_37-1')
+    })
+    expect(afterReload).toMatchObject({
+      algo: 'ethsecp256k1',
+      bech32Address: Cosmos.Identity.address(Cosmos.Identity.bob, {
+        algo: 'ethsecp256k1',
+        bech32Prefix: 'xpla',
+        coinType: 60,
+      }),
+      isNanoLedger: true,
+      name: 'Bob',
+    })
+  } finally {
+    await context.close()
+    await browser.close()
+  }
+}, 30_000)
+
+test('isolates Keplr and Cosmostation browser surfaces and rejects duplicate Cosmos targets before mutating context', async () => {
+  const keplrWallet = Cosmos.Wallet.keplr({
+    accounts: [Cosmos.Identity.alice, Cosmos.Identity.bob],
+    chains: [{ bech32Prefix: 'osmo', chainId: 'osmosis-1' }],
+    id: 'cosmos-keplr',
+    name: 'Keplr',
+    providerTarget: 'keplr',
+  })
+  const cosmostationWallet = Cosmos.Wallet.keplr({
+    accounts: [Cosmos.Identity.alice, Cosmos.Identity.bob],
+    chains: [{ bech32Prefix: 'osmo', chainId: 'osmosis-1' }],
+    id: 'cosmos-cosmostation',
+    name: 'Cosmostation',
+    providerTarget: 'cosmostation',
+  })
+  const environment = Environment.create({
+    wallets: [keplrWallet, cosmostationWallet],
+  })
+  const browser = await chromium.launch({ headless: true })
+  const context = await browser.newContext()
+  await context.route('https://app.example/**', (route) =>
+    route.fulfill({
+      body: '<!doctype html><title>Fixture</title>',
+      contentType: 'text/html',
+    }),
+  )
+  await Browser.attach({ context, environment })
+  const page = await context.newPage()
+
+  try {
+    await page.goto('https://app.example/')
+    const enableKeplr = page.evaluate(async () => {
+      const win = window as typeof window & {
+        keplr: { enable(chainIds: string[]): Promise<void> }
+      }
+      await win.keplr.enable(['osmosis-1'])
+    })
+    await (
+      await environment.wallet('cosmos-keplr').requests.next('keplr_enable')
+    ).approve()
+    await enableKeplr
+
+    const enableCosmo = page.evaluate(async () => {
+      const win = window as typeof window & {
+        cosmostation: {
+          providers: { keplr: { enable(chainIds: string[]): Promise<void> } }
+        }
+      }
+      await win.cosmostation.providers.keplr.enable(['osmosis-1'])
+    })
+    const cosmoConnection = await (
+      await environment.wallet('cosmos-cosmostation').requests.next('keplr_enable')
+    ).approve()
+    await enableCosmo
+
+    await page.evaluate(() => {
+      const events = { cosmostation: 0, keplr: 0 }
+      window.addEventListener('keplr_keystorechange', () => {
+        events.keplr++
+      })
+      window.addEventListener('cosmostation_keystorechange', () => {
+        events.cosmostation++
+      })
+      Object.assign(window, { __surfaceEvents: events })
+    })
+
+    await cosmoConnection.setAccounts([Cosmos.Identity.bob])
+
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const win = window as typeof window & {
+            __surfaceEvents: { cosmostation: number; keplr: number }
+            cosmostation: {
+              providers: { keplr: { getKey(chainId: string): Promise<{ name: string }> } }
+            }
+            keplr: { getKey(chainId: string): Promise<{ name: string }> }
+          }
+          return {
+            cosmoName: (await win.cosmostation.providers.keplr.getKey('osmosis-1')).name,
+            events: win.__surfaceEvents,
+            keplrName: (await win.keplr.getKey('osmosis-1')).name,
+          }
+        }),
+      )
+      .toEqual({
+        cosmoName: 'Bob',
+        events: { cosmostation: 1, keplr: 0 },
+        keplrName: 'Alice',
+      })
+  } finally {
+    await context.close()
+    await browser.close()
+  }
+
+  const duplicateEnv = Environment.create({
+    wallets: [
+      Cosmos.Wallet.keplr({
+        accounts: [Cosmos.Identity.alice],
+        chains: [{ bech32Prefix: 'osmo', chainId: 'osmosis-1' }],
+        id: 'keplr-1',
+        name: 'Keplr 1',
+      }),
+      Cosmos.Wallet.keplr({
+        accounts: [Cosmos.Identity.bob],
+        chains: [{ bech32Prefix: 'osmo', chainId: 'osmosis-1' }],
+        id: 'keplr-2',
+        name: 'Keplr 2',
+      }),
+    ],
+  })
+  const validEnv = Environment.create({
+    wallets: [
+      Cosmos.Wallet.keplr({
+        accounts: [Cosmos.Identity.alice],
+        chains: [{ bech32Prefix: 'osmo', chainId: 'osmosis-1' }],
+        id: 'keplr-valid',
+        name: 'Keplr Valid',
+      }),
+    ],
+  })
+  const duplicateBrowser = await chromium.launch({ headless: true })
+  const duplicateContext = await duplicateBrowser.newContext()
+  try {
+    await expect(
+      Browser.attach({ context: duplicateContext, environment: duplicateEnv }),
+    ).rejects.toBeInstanceOf(InvalidRequestError)
+
+    await expect(
+      Browser.attach({ context: duplicateContext, environment: validEnv }),
+    ).resolves.toMatchObject({
+      environment: validEnv,
+    })
+  } finally {
+    await duplicateContext.close()
+    await duplicateBrowser.close()
+    await duplicateEnv.dispose()
+    await validEnv.dispose()
   }
 }, 30_000)

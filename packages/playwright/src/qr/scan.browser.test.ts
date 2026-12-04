@@ -43,3 +43,45 @@ test.each(
     }
   },
 )
+
+test('decodes WalletConnect QRs rendered to <canvas> and inline <svg> DOM nodes', async () => {
+  const hash = (label: string) =>
+    createHash('sha256').update(`${label}-surface`).digest('hex')
+  const value = `wc:${hash('topic')}@2?relay-protocol=irn&symKey=${hash('key')}&expiryTimestamp=2000000000`
+  const matrix = encodeQR(value, 'raw', { ecc: 'quartile', border: 2 })
+  const svgMarkup = encodeQR(value, 'svg', { ecc: 'quartile', border: 4 })
+  const page = await browser.newPage({ deviceScaleFactor: 2 })
+  try {
+    await page.setContent(`
+      <div style="display:flex;gap:24px;padding:16px;background:white">
+        <canvas id="qr-canvas" style="width:237px;height:237px"></canvas>
+        <div id="svg-wrap" style="width:241px;height:241px;padding:4px;background:white">
+          ${svgMarkup.replace('<svg ', '<svg id="qr-svg" style="width:100%;height:100%" ')}
+        </div>
+      </div>
+    `)
+    await page.evaluate((raw) => {
+      const canvas = document.getElementById('qr-canvas') as HTMLCanvasElement
+      const scale = 6
+      canvas.width = raw.length * scale
+      canvas.height = raw.length * scale
+      const ctx = canvas.getContext('2d')
+      if (!ctx) throw new Error('2d context unavailable')
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.fillStyle = '#000000'
+      for (let y = 0; y < raw.length; y++) {
+        for (let x = 0; x < raw.length; x++) {
+          if (raw[y]?.[x]) ctx.fillRect(x * scale, y * scale, scale, scale)
+        }
+      }
+    }, matrix)
+
+    await expect(scan(page.locator('#qr-canvas'), { timeout: 5_000 })).resolves.toBe(
+      value,
+    )
+    await expect(scan(page.locator('#qr-svg'), { timeout: 5_000 })).resolves.toBe(value)
+  } finally {
+    await page.close()
+  }
+})
