@@ -10,7 +10,8 @@
     "directory": "packages/playwright"
   },
   "files": [
-    "dist"
+    "dist",
+    "THIRD_PARTY_NOTICES"
   ],
   "exports": {
     ".": {
@@ -45,8 +46,11 @@
     "@oallet/config": "workspace:*",
     "@playwright/test": "catalog:",
     "@types/pngjs": "catalog:",
+    "mipd": "catalog:",
+    "ox": "catalog:",
     "publint": "catalog:",
     "typescript": "catalog:",
+    "uuid": "catalog:",
     "vite-plus": "catalog:"
   }
 }

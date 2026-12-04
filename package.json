@@ -16,8 +16,9 @@
     "changeset": "vp exec changeset",
     "release": "vp run build && vp exec changeset publish",
     "test": "vp run test:unit && vp run test:e2e",
-    "test:e2e": "vp run build && vp run -r test:e2e",
+    "test:e2e": "vp run build && vp run -r test:e2e && vp run test:pack:browser",
     "test:pack": "vp exec node scripts/test-packed-consumer.mjs",
+    "test:pack:browser": "vp exec node scripts/test-packed-consumer.mjs --browser",
     "test:package": "vp run build && vp run test:pack",
     "test:unit": "vp run -r test:unit",
     "verify": "vp check && vp run test:unit && vp run test:e2e && vp run test:package"
