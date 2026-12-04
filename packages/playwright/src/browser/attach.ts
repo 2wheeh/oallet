@@ -13,13 +13,18 @@ import {
   installBrowserRuntime,
   type RequestResponse,
 } from './runtime.js'
+import { cosmosSurface } from './surfaces/cosmos.js'
 import { eip6963Surface } from './surfaces/eip6963.js'
 import { solanaSurface } from './surfaces/solana.js'
 import type { EnvironmentPort, SurfaceDescriptor } from './surfaces/surface.js'
 
 const bindingName = '__oallet_bridge_v1__'
 const attachedContexts = new WeakSet<BrowserContext>()
-const defaultSurfaces: readonly SurfaceDescriptor[] = [eip6963Surface, solanaSurface]
+const defaultSurfaces: readonly SurfaceDescriptor[] = [
+  eip6963Surface,
+  solanaSurface,
+  cosmosSurface,
+]
 
 type ProviderSession = {
   readonly frame: Frame

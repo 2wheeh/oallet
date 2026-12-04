@@ -303,6 +303,9 @@ importers:
       '@oallet/config':
         specifier: workspace:*
         version: link:../config
+      '@oallet/cosmos':
+        specifier: workspace:*
+        version: link:../cosmos
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.65.0

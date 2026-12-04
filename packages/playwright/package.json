@@ -43,6 +43,7 @@
   "devDependencies": {
     "@arethetypeswrong/core": "catalog:",
     "@oallet/config": "workspace:*",
+    "@oallet/cosmos": "workspace:*",
     "@playwright/test": "catalog:",
     "@types/pngjs": "catalog:",
     "publint": "catalog:",
